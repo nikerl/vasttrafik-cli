@@ -2,6 +2,7 @@ use std::fmt;
 use crate::{
     line::Line,
     get,
+    BASE_URL,
 };
 
 
@@ -42,15 +43,8 @@ impl fmt::Display for Departure {
 }
 
 
-pub fn departures(token: &str, stop_name: &str, limit: u32) -> Result<Vec<Departure>, Box<dyn std::error::Error>> {
-    let base = "https://ext-api.vasttrafik.se/pr/v4";
-
-    let found = get(token, &format!("{base}/locations/by-text"),
-                    &[("q", stop_name), ("types", "stoparea"), ("limit", "1")])?;
-    let stop = found["results"].get(0).ok_or("stop not found")?;
-    let gid = stop["gid"].as_str().ok_or("no gid")?;
-
-    let dep = get(token, &format!("{base}/stop-areas/{gid}/departures"), &[("limit", &format!("{}", limit))])?;
+pub fn departures(token: &str, stop_gid: &str, limit: u32) -> Result<Vec<Departure>, Box<dyn std::error::Error>> {
+    let dep = get(token, &format!("{BASE_URL}/stop-areas/{stop_gid}/departures"), &[("limit", &format!("{}", limit))])?;
     let mut departures: Vec<Departure> = vec![];
     for d in dep["results"].as_array().ok_or("no results")? {
         match Departure::from_json(d) {
