@@ -1,4 +1,4 @@
-use std::{env, process::exit};
+use std::{env};
 use loadenv;
 
 mod auth;

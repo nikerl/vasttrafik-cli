@@ -1,7 +1,7 @@
 use std::fmt;
 
 use crate::{
-    BASE_URL, get, journey, line::Line,
+    BASE_URL, get, line::Line,
     DIM, RESET, BOLD, RED
 };
 
@@ -89,17 +89,14 @@ impl fmt::Display for Journey {
 }
 
 
-//journeys?originGid=10000&destinationGid=20000&limit=10&onlyDirectConnections=false&includeNearbyStopAreas=false&useRealTimeMode=false&includeOccupancy=false&bodSearch=false
 pub fn search_journey(token: &str, orig_gid: &str, dest_gid: &str, limit: u32) -> Result<Vec<Journey>, Box<dyn std::error::Error>> {
     let v = get(token, &format!("{BASE_URL}/journeys?originGid={orig_gid}&destinationGid={dest_gid}"), &[("limit", &format!("{}", limit))])?;
     let results = v["results"].as_array().ok_or("no results")?;
     let mut journeys: Vec<Journey> = vec![];
-    for (i, r) in results.iter().enumerate() {
+    for r in results {
         let mut j: Journey = Journey::new();
-        //println!("Option {}", i + 1);
         for leg in r["tripLegs"].as_array().into_iter().flatten() {
             if let Some(l) = Leg::from_json(leg) {
-                //println!("  {l}");
                 j.legs.push(l);
             }
         }
