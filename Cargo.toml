@@ -8,3 +8,4 @@ ureq = { version = "3", features = ["json"] }
 serde_json = "1"
 loadenv = "0.1.4"
 dirs = "7.0.0"
+clap = { version = "4", features = ["derive"] }

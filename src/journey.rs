@@ -6,7 +6,6 @@ use crate::{
 };
 
 
-
 #[derive(Debug)]
 pub struct Leg {
     pub line: Line,
@@ -90,7 +89,7 @@ impl fmt::Display for Journey {
 
 
 pub fn search_journey(token: &str, orig_gid: &str, dest_gid: &str, limit: u32) -> Result<Vec<Journey>, Box<dyn std::error::Error>> {
-    let v = get(token, &format!("{BASE_URL}/journeys?originGid={orig_gid}&destinationGid={dest_gid}"), &[("limit", &format!("{}", limit))])?;
+    let v = get(token, &format!("{BASE_URL}/journeys?originGid={orig_gid}&destinationGid={dest_gid}&limit={limit}"), &[("", "")])?;
     let results = v["results"].as_array().ok_or("no results")?;
     let mut journeys: Vec<Journey> = vec![];
     for r in results {
@@ -102,5 +101,7 @@ pub fn search_journey(token: &str, orig_gid: &str, dest_gid: &str, limit: u32) -
         }
         journeys.push(j);
     }
+    println!("{limit}");
+    journeys.truncate(limit as usize);
     return Ok(journeys);
 }

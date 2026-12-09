@@ -1,5 +1,5 @@
-use std::{env};
 use loadenv;
+use clap::Parser;
 
 mod auth;
 mod departures;
@@ -17,6 +17,19 @@ const DIM: &str = "\x1b[2m";
 const BOLD: &str = "\x1b[1m";
 const RED: &str = "\x1b[31m";
 const RESET: &str = "\x1b[0m";
+
+#[derive(Parser, Debug)]
+struct Args {
+    /// Origin stop
+    orig: String,
+
+    /// Destination stop; if given, plans a journey instead of showing a departure board
+    dest: Option<String>,
+
+    /// Number of results
+    #[arg(short, long, default_value_t = 10)]
+    limit: u32,
+}
 
 pub fn get(token: &str, url: &str, query: &[(&str, &str)]) -> Result<serde_json::Value, ureq::Error> {
     ureq::get(url)
@@ -39,42 +52,44 @@ pub fn stop_name_to_gid(stop_name: &str, token: &str) -> Result<(String, String)
     return Ok((real_name.to_owned(), gid.to_owned()));
 }
 
+fn board(token: &str, stop: &str, limit: u32) {
+    let (stop_name, stop_gid) = stop_name_to_gid(stop, &token).unwrap();
+
+    let deps = departures(&token, &stop_gid, limit).unwrap();
+    if deps.len() == 0 {
+        println!("Inga avgångar från '{}' just nu", stop_name)
+    }
+    else {
+        println!("Avgångar: {}", stop_name);
+        let w = deps.iter().map(|d| d.line.dir.chars().count()).max().unwrap_or(0);
+        println!("{DIM}{:5}  {:5}  {:<w$}  Platform{RESET}", "Tid", "Linje", "Mot");
+        for d in &deps {
+            println!("{d:w$}");
+        }
+    }
+}
+
+fn journey(token: &str, orig: &str, dest: &str, limit: u32) {
+    let (stop_name_orig, stop_gid_orig) = stop_name_to_gid(orig, &token).unwrap();
+    let (stop_name_dest, stop_gid_dest) = stop_name_to_gid(dest, &token).unwrap();
+    let journeys = search_journey(&token, &stop_gid_orig, &stop_gid_dest, limit).unwrap();
+    
+    println!("Resor från {} till {}", stop_name_orig, stop_name_dest);
+    let mut idx = 1;
+    for j in journeys {
+        println!("Alternativ {}:", idx); idx += 1;
+        println!("{}", j);
+    }
+}
+
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    
-    
     loadenv::load().ok();
     let token = get_token().unwrap();
 
-    // Departures
-    if args.len() == 2 {
-        let (stop_name, stop_gid) = stop_name_to_gid(&args[1].clone(), &token).unwrap();
-    
-        let deps = departures(&token, &stop_gid, 25).unwrap();
-        if deps.len() == 0 {
-            println!("Inga avgångar från '{}' just nu", stop_name)
-        }
-        else {
-            println!("Avgångar: {}", stop_name);
-            let w = deps.iter().map(|d| d.line.dir.chars().count()).max().unwrap_or(0);
-            println!("{DIM}{:5}  {:5}  {:<w$}  Platform{RESET}", "Tid", "Linje", "Mot");
-            for d in &deps {
-                println!("{d:w$}");
-            }
-        }
-    }
-
-    // Journeys
-    if args.len() == 3 {
-        let (stop_name_orig, stop_gid_orig) = stop_name_to_gid(&args[1].clone(), &token).unwrap();
-        let (stop_name_dest, stop_gid_dest) = stop_name_to_gid(&args[2].clone(), &token).unwrap();
-        let journeys = search_journey(&token, &stop_gid_orig, &stop_gid_dest, 5).unwrap();
-        
-        println!("Resor från {} till {}", stop_name_orig, stop_name_dest);
-        let mut idx = 1;
-        for j in journeys {
-            println!("Alternativ {}:", idx); idx += 1;
-            println!("{}", j);
-        }
+    let args = Args::parse();
+    println!("{}", args.limit);
+    match &args.dest {
+        None => board(&token, &args.orig, args.limit),
+        Some(dest) => journey(&token, &args.orig, dest, args.limit),
     }
 }
