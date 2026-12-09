@@ -3,6 +3,7 @@ use crate::{
     line::Line,
     get,
     BASE_URL,
+    DIM, BOLD, RESET
 };
 
 
@@ -31,13 +32,18 @@ impl Departure {
 impl fmt::Display for Departure {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let w = f.width().unwrap_or(0);
+        let plat = if self.platform == "-" {
+            String::new()
+        } else {
+            format!("{DIM}plat {}{RESET}", self.platform)
+        };
         write!(
             f,
-            "{}  {}  {:<w$}  (plat {})",
+            "{BOLD}{}{RESET}  {}  {:<w$}  {}",
             self.time,
             self.line.badge(),
             self.line.dir,
-            self.platform,
+            plat,
         )
     }
 }

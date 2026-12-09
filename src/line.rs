@@ -24,4 +24,14 @@ impl Line {
             u8::from_str_radix(&h[4..6], 16).ok()?,
         ))
     }
+
+    pub fn from_service_journey(sj: &serde_json::Value) -> Option<Self> {
+        let line = &sj["line"];
+        Some(Line {
+            line_num: line["name"].as_str()?.split_whitespace().last()?.to_owned(),
+            dir: sj["direction"].as_str()?.to_owned(),
+            bg_color: line["backgroundColor"].as_str().unwrap_or("#000000").to_owned(),
+            fg_color: line["foregroundColor"].as_str().unwrap_or("#ffffff").to_owned(),
+        })
+    }
 }
