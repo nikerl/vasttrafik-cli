@@ -46,7 +46,7 @@ impl fmt::Display for Leg {
         // ride line
         write!(f, "{:5}  {DIM}│{RESET} {}  {DIM}mot{RESET} {}", "", self.line.badge(), self.line.dir)?;
         if self.cancelled {
-            write!(f, "  {RED}CANCELLED{RESET}")?;
+            write!(f, "  {RED}INSTÄLLD{RESET}")?;
         }
         writeln!(f)?;
 
@@ -71,7 +71,7 @@ impl fmt::Display for Journey {
         let changes = self.legs.len() - 1;
         writeln!(
             f,
-            "{BOLD}{} → {}{RESET}  {DIM}{} change{}{RESET}",
+            "{BOLD}{} → {}{RESET}  {DIM}{} byte{}{RESET}",
             first.dep,
             last.arr,
             changes,
