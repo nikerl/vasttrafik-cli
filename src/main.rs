@@ -100,7 +100,6 @@ fn main() {
     let token = get_token().unwrap();
 
     let args = Args::parse();
-    println!("{}", args.gräns);
     match &args.dest {
         None => board(&token, &args.orig, args.gräns, args.linje, args.plat),
         Some(dest) => journey(&token, &args.orig, dest, args.gräns),

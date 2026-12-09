@@ -101,7 +101,6 @@ pub fn search_journey(token: &str, orig_gid: &str, dest_gid: &str, limit: u32) -
         }
         journeys.push(j);
     }
-    println!("{limit}");
     journeys.truncate(limit as usize);
     return Ok(journeys);
 }
