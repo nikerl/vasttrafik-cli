@@ -28,7 +28,13 @@ struct Args {
 
     /// Number of results
     #[arg(short, long, default_value_t = 10)]
-    limit: u32,
+    gräns: u32,
+
+    #[arg(short, long)]
+    linje: Option<String>,
+
+    #[arg(short, long)]
+    plat: Option<String>,
 }
 
 pub fn get(token: &str, url: &str, query: &[(&str, &str)]) -> Result<serde_json::Value, ureq::Error> {
@@ -52,10 +58,17 @@ pub fn stop_name_to_gid(stop_name: &str, token: &str) -> Result<(String, String)
     return Ok((real_name.to_owned(), gid.to_owned()));
 }
 
-fn board(token: &str, stop: &str, limit: u32) {
+fn board(token: &str, stop: &str, limit: u32, linje: Option<String>, plat: Option<String>) {
     let (stop_name, stop_gid) = stop_name_to_gid(stop, &token).unwrap();
 
-    let deps = departures(&token, &stop_gid, limit).unwrap();
+    let mut deps = departures(&token, &stop_gid, limit).unwrap();
+    if let Some(l) = &linje {
+        deps.retain(|d| l.eq_ignore_ascii_case(&d.line.line_num));
+    }
+    if let Some(p) = &plat {
+        deps.retain(|d| p.eq_ignore_ascii_case(&d.platform));
+    }
+
     if deps.len() == 0 {
         println!("Inga avgångar från '{}' just nu", stop_name)
     }
@@ -87,9 +100,9 @@ fn main() {
     let token = get_token().unwrap();
 
     let args = Args::parse();
-    println!("{}", args.limit);
+    println!("{}", args.gräns);
     match &args.dest {
-        None => board(&token, &args.orig, args.limit),
-        Some(dest) => journey(&token, &args.orig, dest, args.limit),
+        None => board(&token, &args.orig, args.gräns, args.linje, args.plat),
+        Some(dest) => journey(&token, &args.orig, dest, args.gräns),
     }
 }
