@@ -59,9 +59,9 @@ pub fn stop_name_to_gid(stop_name: &str, token: &str) -> Result<(String, String)
 }
 
 fn board(token: &str, stop: &str, limit: u32, linje: Option<String>, plat: Option<String>) {
-    let (stop_name, stop_gid) = stop_name_to_gid(stop, &token).unwrap();
+    let (stop_name, stop_gid) = stop_name_to_gid(stop, &token).expect("Error converting stopname to gid");
 
-    let mut deps = departures(&token, &stop_gid, limit).unwrap();
+    let mut deps = departures(&token, &stop_gid, limit).expect("Error getting departures");
     if let Some(l) = &linje {
         deps.retain(|d| l.eq_ignore_ascii_case(&d.line.line_num));
     }
@@ -83,9 +83,9 @@ fn board(token: &str, stop: &str, limit: u32, linje: Option<String>, plat: Optio
 }
 
 fn journey(token: &str, orig: &str, dest: &str, limit: u32) {
-    let (stop_name_orig, stop_gid_orig) = stop_name_to_gid(orig, &token).unwrap();
-    let (stop_name_dest, stop_gid_dest) = stop_name_to_gid(dest, &token).unwrap();
-    let journeys = search_journey(&token, &stop_gid_orig, &stop_gid_dest, limit).unwrap();
+    let (stop_name_orig, stop_gid_orig) = stop_name_to_gid(orig, &token).expect("Error converting stopname to gid");
+    let (stop_name_dest, stop_gid_dest) = stop_name_to_gid(dest, &token).expect("Error converting stopname to gid");
+    let journeys = search_journey(&token, &stop_gid_orig, &stop_gid_dest, limit).expect("Error getting journies");
     
     println!("Resor från {} till {}", stop_name_orig, stop_name_dest);
     let mut idx = 1;
@@ -97,7 +97,7 @@ fn journey(token: &str, orig: &str, dest: &str, limit: u32) {
 
 fn main() {
     loadenv::load().ok();
-    let token = get_token().unwrap();
+    let token = get_token().expect("Error getting token");
 
     let args = Args::parse();
     match &args.dest {
