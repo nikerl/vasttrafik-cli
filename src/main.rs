@@ -1,5 +1,5 @@
-use loadenv;
 use clap::Parser;
+use std::env;
 
 mod auth;
 mod departures;
@@ -96,7 +96,10 @@ fn journey(token: &str, orig: &str, dest: &str, limit: u32) {
 }
 
 fn main() {
-    loadenv::load().ok();
+    let exe_path = env::current_exe().expect("failed to get executable path");
+    let exe_dir = exe_path.parent().expect("executable has no parent directory");
+    let env_path = exe_dir.join(".env");
+
     let token = get_token().expect("Error getting token");
 
     let args = Args::parse();
