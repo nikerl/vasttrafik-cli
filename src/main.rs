@@ -1,5 +1,7 @@
 use clap::Parser;
 use std::env;
+use chrono::{Duration, NaiveTime, SecondsFormat, TimeZone, Timelike, Utc};
+use chrono_tz::Europe::Stockholm;
 
 mod auth;
 mod departures;
@@ -35,6 +37,9 @@ struct Args {
 
     #[arg(short, long)]
     plat: Option<String>,
+
+    #[arg(short, long)]
+    tid: Option<String>,
 }
 
 pub fn get(token: &str, url: &str, query: &[(&str, &str)]) -> Result<serde_json::Value, ureq::Error> {
@@ -57,6 +62,35 @@ pub fn stop_name_to_gid(stop_name: &str, token: &str) -> Result<(String, String)
 
     return Ok((real_name.to_owned(), gid.to_owned()));
 }
+
+fn hhmm_to_rfc3339(hhmm: Option<String>) -> Result<String, Box<dyn std::error::Error>> {
+    let now_tz = Utc::now().with_timezone(&Stockholm);
+
+    let Some(s) = hhmm else {
+        return Ok(now_tz.to_rfc3339_opts(SecondsFormat::Secs, false));
+    };
+
+    let (h, m) = s.split_once(':').ok_or("expected HH:MM")?;
+    let (h, m): (i64, i64) = (h.parse()?, m.parse()?);
+    if !(0..48).contains(&h) || !(0..60).contains(&m) {
+        return Err("time out of range".into());
+    }
+
+    let now = now_tz.naive_local();
+    let today = now.date().and_time(NaiveTime::MIN);
+
+    let mut dt = today + Duration::minutes(h * 60 + m);
+    if dt < now.with_second(0).unwrap().with_nanosecond(0).unwrap() {
+        dt += Duration::days(1);
+    }
+
+    let dt = Stockholm
+        .from_local_datetime(&dt)
+        .earliest()
+        .ok_or("nonexistent local time")?;
+    Ok(dt.to_rfc3339_opts(SecondsFormat::Secs, false))
+}
+
 
 fn board(token: &str, stop: &str, limit: Option<u32>, linje: Option<String>, plat: Option<String>) {
     let limit = limit.unwrap_or(10);
@@ -84,12 +118,14 @@ fn board(token: &str, stop: &str, limit: Option<u32>, linje: Option<String>, pla
     }
 }
 
-fn journey(token: &str, orig: &str, dest: &str, limit: Option<u32>) {
+fn journey(token: &str, orig: &str, dest: &str, time: Option<String>, limit: Option<u32>) {
     let limit = limit.unwrap_or(5);
+
+    let time = hhmm_to_rfc3339(time).unwrap().replace('+', "%2B");
 
     let (stop_name_orig, stop_gid_orig) = stop_name_to_gid(orig, &token).expect("Error converting stopname to gid");
     let (stop_name_dest, stop_gid_dest) = stop_name_to_gid(dest, &token).expect("Error converting stopname to gid");
-    let journeys = search_journey(&token, &stop_gid_orig, &stop_gid_dest, limit).expect("Error getting journies");
+    let journeys = search_journey(&token, &stop_gid_orig, &stop_gid_dest, &time, limit).expect("Error getting journies");
     
     println!("Resor från {} till {}", stop_name_orig, stop_name_dest);
     let mut idx = 1;
@@ -98,6 +134,7 @@ fn journey(token: &str, orig: &str, dest: &str, limit: Option<u32>) {
         println!("{}", j);
     }
 }
+
 
 fn main() {
     let exe_path = env::current_exe().expect("failed to get executable path");
@@ -112,6 +149,6 @@ fn main() {
     let args = Args::parse();
     match &args.dest {
         None => board(&token, &args.orig, args.gräns, args.linje, args.plat),
-        Some(dest) => journey(&token, &args.orig, dest, args.gräns),
+        Some(dest) => journey(&token, &args.orig, dest, args.tid, args.gräns),
     }
 }

@@ -117,8 +117,8 @@ impl fmt::Display for Journey {
 }
 
 
-pub fn search_journey(token: &str, orig_gid: &str, dest_gid: &str, limit: u32) -> Result<Vec<Journey>, Box<dyn std::error::Error>> {
-    let v = get(token, &format!("{BASE_URL}/journeys?originGid={orig_gid}&destinationGid={dest_gid}&limit={limit}"), &[("", "")])?;
+pub fn search_journey(token: &str, orig_gid: &str, dest_gid: &str, time: &str, limit: u32) -> Result<Vec<Journey>, Box<dyn std::error::Error>> {
+    let v = get(token, &format!("{BASE_URL}/journeys?originGid={orig_gid}&destinationGid={dest_gid}&limit={limit}&dateTime={time}"), &[("", "")])?;
     let results = v["results"].as_array().ok_or("no results")?;
     let mut journeys: Vec<Journey> = vec![];
     for r in results {

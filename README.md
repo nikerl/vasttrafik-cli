@@ -22,14 +22,16 @@ Följande argument kan användas, separat eller i kombination:
 - --linje (-l): bestämmer viliken lije som viasa (avgångar)
 - --plat (-p): bestämmer vilken platform som visas (avgångar)
 - --gräns (-g): bestämmer antal resultat som visas (resor, avgångar)
+- --tid (-t): bestämmer avgångstiden för resor (resor)
 
 Exempel:
 ```bash
 vasttrafik-cli chalmers
 vasttrafik-cli skf lindholmen
+vasttrafik-cli skf lindholmen --tid 17:15
 vasttrafik-cli brunnspakrken --gräns 5
 vasttrafik-cli brunnspakrken --linje 8
-vasttrafik-cli brunnspakrken --plat c
+vasttrafik-cli brunnspakrken --plat c1
 ```
 
 
