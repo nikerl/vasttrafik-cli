@@ -5,6 +5,25 @@ use crate::{
     DIM, RESET, BOLD, RED
 };
 
+#[derive(Debug)]
+pub struct Walk {
+    pub minutes: u64,
+    pub meters: u64,
+}
+
+impl Walk {
+    pub fn from_json(l: &serde_json::Value) -> Option<Self> {
+        if l["transportMode"].as_str()? != "walk" {
+            return None;
+        }
+        Some(Walk {
+            minutes: l["estimatedDurationInMinutes"]
+                .as_u64()
+                .or(l["plannedDurationInMinutes"].as_u64())?,
+            meters: l["distanceInMeters"].as_u64().unwrap_or(0),
+        })
+    }
+}
 
 #[derive(Debug)]
 pub struct Leg {
@@ -15,6 +34,8 @@ pub struct Leg {
     pub arr: String,
     pub platform: String,
     pub cancelled: bool,
+    pub index: i64, // journeyLegIndex
+    pub walk_after: Option<Walk>,
 }
 
 impl Leg {
@@ -30,6 +51,8 @@ impl Leg {
             arr: hhmm(&l["estimatedArrivalTime"], &l["plannedArrivalTime"])?,
             platform: l["origin"]["stopPoint"]["platform"].as_str().unwrap_or("-").to_owned(),
             cancelled: l["isCancelled"].as_bool().unwrap_or(false),
+            index: l["journeyLegIndex"].as_i64()?,
+            walk_after: None,
         })
     }
 }
@@ -79,7 +102,13 @@ impl fmt::Display for Journey {
         )?;
         for (i, l) in self.legs.iter().enumerate() {
             if i > 0 {
-                writeln!(f)?;
+                match &self.legs[i - 1].walk_after {
+                    Some(w) => {
+                        write!(f, "{:5}  {DIM}│ gå {} min, {} m", "", w.minutes, w.meters)?;
+                        writeln!(f, "{RESET}")?;
+                    }
+                    None => writeln!(f)?,
+                }
             }
             writeln!(f, "{l}")?;
         }
@@ -97,6 +126,13 @@ pub fn search_journey(token: &str, orig_gid: &str, dest_gid: &str, limit: u32) -
         for leg in r["tripLegs"].as_array().into_iter().flatten() {
             if let Some(l) = Leg::from_json(leg) {
                 j.legs.push(l);
+            }
+        }
+        // attach walking links to the leg they follow
+        for link in r["connectionLinks"].as_array().into_iter().flatten() {
+            let Some(idx) = link["journeyLegIndex"].as_i64() else { continue };
+            if let Some(leg) = j.legs.iter_mut().find(|l| l.index == idx - 1) {
+                leg.walk_after = Walk::from_json(link);
             }
         }
         journeys.push(j);

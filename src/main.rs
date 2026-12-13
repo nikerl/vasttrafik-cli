@@ -27,8 +27,8 @@ struct Args {
     dest: Option<String>,
 
     /// Number of results
-    #[arg(short, long, default_value_t = 10)]
-    gräns: u32,
+    #[arg(short, long)]
+    gräns: Option<u32>,
 
     #[arg(short, long)]
     linje: Option<String>,
@@ -58,7 +58,9 @@ pub fn stop_name_to_gid(stop_name: &str, token: &str) -> Result<(String, String)
     return Ok((real_name.to_owned(), gid.to_owned()));
 }
 
-fn board(token: &str, stop: &str, limit: u32, linje: Option<String>, plat: Option<String>) {
+fn board(token: &str, stop: &str, limit: Option<u32>, linje: Option<String>, plat: Option<String>) {
+    let limit = limit.unwrap_or(10);
+
     let (stop_name, stop_gid) = stop_name_to_gid(stop, &token).expect("Error converting stopname to gid");
 
     let mut deps = departures(&token, &stop_gid, limit).expect("Error getting departures");
@@ -82,7 +84,9 @@ fn board(token: &str, stop: &str, limit: u32, linje: Option<String>, plat: Optio
     }
 }
 
-fn journey(token: &str, orig: &str, dest: &str, limit: u32) {
+fn journey(token: &str, orig: &str, dest: &str, limit: Option<u32>) {
+    let limit = limit.unwrap_or(5);
+
     let (stop_name_orig, stop_gid_orig) = stop_name_to_gid(orig, &token).expect("Error converting stopname to gid");
     let (stop_name_dest, stop_gid_dest) = stop_name_to_gid(dest, &token).expect("Error converting stopname to gid");
     let journeys = search_journey(&token, &stop_gid_orig, &stop_gid_dest, limit).expect("Error getting journies");
